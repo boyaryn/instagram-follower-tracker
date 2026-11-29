@@ -48,7 +48,7 @@ The `list` and `first-seen` commands SHALL read only from the database and SHALL
 - **THEN** `first-seen` shows the followers first seen in it so far and states that the scan is not complete
 
 ### Requirement: What counts as first seen
-"First seen" SHALL mean the scan in which the tool first recorded the person as a follower of the target. The tool SHALL NOT claim when a person started following: a follower first seen in a later scan may have followed recently, or may have been missed by earlier scans because Instagram's list can reorder between page requests. A follower first seen in the target's baseline scan SHALL never be reported by `first-seen`. A person SHALL be reported as first seen at most once per target, in the scan where they were first seen for that target.
+"First seen" SHALL mean the scan in which the tool first recorded the person as a follower of the target. The tool SHALL NOT claim when a person started following: a follower first seen in a later scan may have followed recently, or may have been missed by earlier scans because Instagram's list can reorder between page requests.
 
 #### Scenario: Only a baseline exists
 - **WHEN** the target's only scan is its baseline and the user runs `first-seen`
@@ -65,6 +65,20 @@ The `list` and `first-seen` commands SHALL read only from the database and SHALL
 #### Scenario: Person first seen for a second target
 - **WHEN** a person already follows target A and is first seen following target B in a non-baseline scan
 - **THEN** they are reported as first seen for target B
+
+### Requirement: Baseline followers are never reported as first seen
+A follower first seen in the target's baseline scan SHALL never be reported by `first-seen`.
+
+#### Scenario: Follower recorded by the baseline
+- **WHEN** a person is first recorded in the target's baseline scan and the user runs `first-seen` after a later scan
+- **THEN** the person is not shown
+
+### Requirement: A person is first seen once per target
+A person SHALL be reported as first seen at most once per target, in the scan where they were first seen for that target.
+
+#### Scenario: Shown only after the scan that first saw them
+- **WHEN** a person is first seen for a target in scan 2 and is returned again by scans 3 and 4
+- **THEN** `first-seen` shows them after scan 2 and does not show them after scan 3 or scan 4
 
 ### Requirement: Row contents
 Each output row SHALL include the person's numeric Instagram ID, username, full name, first-seen time for the target, tags and mark.
