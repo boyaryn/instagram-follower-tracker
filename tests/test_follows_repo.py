@@ -12,7 +12,7 @@ pytestmark = pytest.mark.db
 
 
 def _new_scan(conn, target_id):
-    return create_scan(conn, target_id, Backend.INSTALOADER, "default").id
+    return create_scan(conn, target_id, Backend.WEB, "default").id
 
 
 def _complete(conn, scan_id):
@@ -104,7 +104,7 @@ def test_person_missing_from_a_later_full_scan_keeps_their_follow_row(db_engine)
     gone_before = _follow_row(db_engine, 100, 2)
 
     with db_engine.begin() as conn:
-        full = create_scan(conn, 100, Backend.INSTALOADER, "full").id
+        full = create_scan(conn, 100, Backend.WEB, "full").id
         upsert_follows(conn, 100, [1], full)
         _complete(conn, full)
 

@@ -76,9 +76,10 @@ any command runs. Start from [`config.example.toml`](config.example.toml).
 | Setting | Default | Meaning |
 |---|---|---|
 | `database_url` | none (required for database commands) | PostgreSQL URL, e.g. `postgresql+psycopg://igft@localhost/igft` |
-| `instaloader_session_path` | `<data dir>/igft/sessions/instaloader.session` | Saved instaloader session |
-| `firefox_profile` | discovered | Firefox profile directory to import the instaloader session from |
-| `instaloader_user_agent` | desktop Firefox for this OS | User agent sent with the imported Firefox cookies |
+| `session_path` | `<data dir>/igft/sessions/instagram.session` | Saved Instagram session (the cookies imported from Firefox) |
+| `firefox_profile` | discovered | Firefox profile directory to import the session from |
+| `user_agent` | desktop Firefox for this OS | User agent sent with the imported Firefox cookies |
+| `accept_language` | `en-US,en;q=0.9` | `Accept-Language` header sent with every request; copy your Firefox's |
 | `delay_min_seconds` | `15` | Minimum random delay between follower-page requests |
 | `delay_max_seconds` | `45` | Maximum random delay between follower-page requests |
 | `page_cap` | `300` | Maximum follower pages per `scan` or `resume` run |
@@ -96,10 +97,10 @@ with a saved **session**: the cookies of a browser login you did yourself. `igft
 (see "Importing the session from Firefox") creates the session file, and `igft session check` tests
 it.
 
-- **Where it is.** The default path is `<data dir>/igft/sessions/instaloader.session`: on Ubuntu
-  `~/.local/share/igft/sessions/instaloader.session` (respects `XDG_DATA_HOME`), on macOS
-  `~/Library/Application Support/igft/sessions/instaloader.session`. Set `instaloader_session_path`
-  in the config file or `IGFT_INSTALOADER_SESSION_PATH` to keep it somewhere else.
+- **Where it is.** The default path is `<data dir>/igft/sessions/instagram.session`: on Ubuntu
+  `~/.local/share/igft/sessions/instagram.session` (respects `XDG_DATA_HOME`), on macOS
+  `~/Library/Application Support/igft/sessions/instagram.session`. Set `session_path`
+  in the config file or `IGFT_SESSION_PATH` to keep it somewhere else.
 - **Permissions.** igft creates the sessions directory with mode `0700` and the session file with
   mode `0600`, because anyone who can read the file can act as the research account. It writes the
   file atomically: a crash during a save leaves the previous session untouched. When igft loads a
@@ -146,18 +147,27 @@ found. Set `firefox_profile` in the config file (or `IGFT_FIREFOX_PROFILE`) to t
 directory itself, for example `~/snap/firefox/common/.mozilla/firefox/abcd1234.default`, and igft
 uses that without looking any further. Find the directory name in Firefox at `about:profiles`.
 
-**User agent.** Instagram can treat cookies presented with a different browser's user agent as
-stolen. igft sends a desktop Firefox user agent built for your OS (on Ubuntu it contains
-`X11; Ubuntu; Linux x86_64`), but its Firefox version number is fixed and may lag the browser you
-use. For the closest match, open `about:support` in Firefox, copy the **User Agent** line and set it
-as `instaloader_user_agent` in the config file (or `IGFT_INSTALOADER_USER_AGENT`).
+**How igft presents itself.** Instagram can tell a script from a browser, and can treat cookies
+presented with a different browser's identity as stolen. igft therefore sends its requests the way
+Firefox sends them: the TLS handshake and HTTP/2 framing of Firefox (through curl_cffi, which
+imitates the newest Firefox it knows), and for each kind of request the headers and header order a
+real Firefox 158 sent to Instagram, including `X-ASBD-ID`, `X-IG-WWW-Claim` and `X-Web-Session-ID`.
+It still sends only the three requests below, slowly, and cannot be made invisible: Instagram also
+looks at what an account does.
 
-**If Instagram changes its site.** Besides the cookies, igft makes two requests like Firefox's web
-app: the profile page `GET /<username>/` (to read the numeric account ID) and the followers list
-`GET /api/v1/friendships/<id>/followers/?count=12&search_surface=follow_list_page`. If they start
-failing with no block signal, open the followers list of the target in Firefox with the Network
-panel open (F12), compare that request's URL and headers with the ones in
-`src/igft/fetchers/instaloader_adapter.py`, and update the differences.
+The user agent is a desktop Firefox for your OS (on Ubuntu it contains `X11; Ubuntu; Linux x86_64`),
+but its version number is fixed and may lag your browser. For the closest match, open
+`about:support` in Firefox, copy the **User Agent** line and set it as `user_agent` in
+the config file (or `IGFT_USER_AGENT`), and set `accept_language` to your Firefox's.
+
+**If Instagram changes its site.** Besides the cookies, igft makes three requests like Firefox's web
+app: the home page `GET /` (`session check` and `session import` read the logged-in account's name
+from it), the profile page `GET /<username>/` (to read the numeric account ID) and the followers
+list `GET /api/v1/friendships/<id>/followers/?count=12&search_surface=follow_list_page`. If they
+start failing with no block signal, open the followers list of the target in Firefox with the
+Network panel open (F12), compare that request's URL and headers with the ones in
+`src/igft/fetchers/web_adapter.py`, and update the differences. `spike/har_headers.py`
+prints a saved HAR in exactly the form needed for that comparison.
 
 ## Targets
 

@@ -18,7 +18,7 @@ def cli_env(tmp_path, monkeypatch):
 
 @pytest.fixture
 def use_fetcher(monkeypatch):
-    """Make every CLI command use `fetcher` instead of building the real instaloader one."""
+    """Make every CLI command use `fetcher` instead of building the real web one."""
 
     def install(fetcher):
         monkeypatch.setattr("igft.cli.fetcher.create_fetcher", lambda settings: fetcher)

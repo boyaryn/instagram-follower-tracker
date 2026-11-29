@@ -3,7 +3,6 @@ import sys
 from pathlib import Path
 
 import pytest
-import responses
 
 from igft.domain import SessionMissing
 from igft.fetchers.firefox import FirefoxProfileError, find_profile, firefox_base_dirs, read_instagram_cookies
@@ -244,15 +243,18 @@ def test_no_csrftoken_is_session_missing_and_says_so(tmp_path):
 
 
 @pytest.mark.parametrize("name", ["sessionid", "csrftoken"])
-def test_a_missing_cookie_is_reported_before_any_http_request(tmp_path, name):
+def test_a_missing_cookie_is_reported_before_any_http_request(tmp_path, monkeypatch, name):
     present = {"sessionid", "csrftoken"} - {name}
     make_cookies(tmp_path, [(cookie, "x", ".instagram.com", 1) for cookie in present])
 
-    with responses.RequestsMock(assert_all_requests_are_fired=False) as mock:
-        with pytest.raises(SessionMissing):
-            read_instagram_cookies(tmp_path)
+    def forbidden(*args, **kwargs):
+        raise AssertionError("an HTTP session must not be created")
 
-    assert len(mock.calls) == 0
+    monkeypatch.setattr("curl_cffi.requests.Session", forbidden)
+    monkeypatch.setattr("curl_cffi.requests.Session.get", forbidden, raising=False)
+
+    with pytest.raises(SessionMissing):
+        read_instagram_cookies(tmp_path)
 
 
 def test_profile_without_a_cookie_database_is_an_error(tmp_path):

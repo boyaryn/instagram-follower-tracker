@@ -52,7 +52,7 @@ def put_check(engine, *, ago, succeeded=True):
         conn.execute(
             text(
                 "INSERT INTO session_checks (backend, checked_at, succeeded) "
-                "VALUES ('instaloader', now() - make_interval(secs => :ago), :ok)"
+                "VALUES ('web', now() - make_interval(secs => :ago), :ok)"
             ),
             {"ago": ago.total_seconds(), "ok": succeeded},
         )
@@ -148,7 +148,7 @@ def hours_until_end(engine):
 def new_scan(engine):
     with engine.begin() as conn:
         add_target(conn, 100, "one")
-        return create_scan(conn, 100, Backend.INSTALOADER, "default").id
+        return create_scan(conn, 100, Backend.WEB, "default").id
 
 
 def test_a_stated_wait_longer_than_the_default_sets_the_cooldown(engine, gate):

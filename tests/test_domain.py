@@ -18,7 +18,7 @@ from igft.domain import (
 
 
 def test_backend_values():
-    assert [b.value for b in Backend] == ["instaloader"]
+    assert [b.value for b in Backend] == ["web"]
 
 
 def test_signal_kinds():
@@ -63,7 +63,7 @@ def test_block_signal_carries_kind_message_and_wait():
     [
         FetchError("connection reset"),
         ProfileNotFound("nobody"),
-        SessionMissing(Backend.INSTALOADER),
+        SessionMissing(Backend.WEB),
         BlockSignal(SignalKind.CHALLENGE, "challenge_required"),
     ],
 )
@@ -73,7 +73,7 @@ def test_all_errors_are_igft_errors(error):
 
 
 def test_session_missing_tells_how_to_restore():
-    message = SessionMissing(Backend.INSTALOADER).message
+    message = SessionMissing(Backend.WEB).message
     assert "Log in to Instagram in Firefox" in message
     assert "igft session import" in message
     assert "--backend" not in message

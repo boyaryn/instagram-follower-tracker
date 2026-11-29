@@ -29,34 +29,34 @@ def engine(db_engine):
 
 def test_first_scan_of_a_target_is_the_baseline_and_starts_unfinished(engine):
     with engine.begin() as conn:
-        scan = create_scan(conn, 100, Backend.INSTALOADER, "default")
+        scan = create_scan(conn, 100, Backend.WEB, "default")
     assert scan.is_baseline is True
     assert (scan.status, scan.stop_reason, scan.ended_at) == ("unfinished", None, None)
-    assert (scan.backend, scan.mode, scan.runs) == ("instaloader", "default", 1)
+    assert (scan.backend, scan.mode, scan.runs) == ("web", "default", 1)
     assert (scan.pages_fetched, scan.followers_seen, scan.first_seen_followers, scan.cursor) == (0, 0, 0, None)
     assert scan.started_at is not None
 
 
 def test_later_scans_are_not_baselines(engine):
     with engine.begin() as conn:
-        first = create_scan(conn, 100, Backend.INSTALOADER, "default")
+        first = create_scan(conn, 100, Backend.WEB, "default")
         finish_scan(conn, first.id, status="complete", stop_reason="end_of_list")
     with engine.begin() as conn:
-        second = create_scan(conn, 100, Backend.INSTALOADER, "full")
+        second = create_scan(conn, 100, Backend.WEB, "full")
     assert second.is_baseline is False
     assert second.mode == "full"
 
 
 def test_baseline_is_decided_per_target(engine):
     with engine.begin() as conn:
-        create_scan(conn, 100, Backend.INSTALOADER, "default")
-        other = create_scan(conn, 200, Backend.INSTALOADER, "default")
+        create_scan(conn, 100, Backend.WEB, "default")
+        other = create_scan(conn, 200, Backend.WEB, "default")
     assert other.is_baseline is True
 
 
 def test_record_page_updates_cursor_and_counters(engine):
     with engine.begin() as conn:
-        scan = create_scan(conn, 100, Backend.INSTALOADER, "default")
+        scan = create_scan(conn, 100, Backend.WEB, "default")
         upsert_persons(conn, [FollowerRecord(i, f"user{i}") for i in (1, 2, 3)])
         upsert_follows(conn, 100, [1, 2, 3], scan.id)
         record_page(conn, scan.id, cursor="12", followers_in_page=3)
@@ -70,10 +70,10 @@ def test_record_page_updates_cursor_and_counters(engine):
 def test_first_seen_followers_only_counts_followers_first_seen_in_this_scan(engine):
     with engine.begin() as conn:
         upsert_persons(conn, [FollowerRecord(i, f"user{i}") for i in (1, 2, 3)])
-        baseline = create_scan(conn, 100, Backend.INSTALOADER, "default")
+        baseline = create_scan(conn, 100, Backend.WEB, "default")
         upsert_follows(conn, 100, [1, 2], baseline.id)
         finish_scan(conn, baseline.id, status="complete", stop_reason="end_of_list")
-        later = create_scan(conn, 100, Backend.INSTALOADER, "default")
+        later = create_scan(conn, 100, Backend.WEB, "default")
         upsert_follows(conn, 100, [1, 2, 3], later.id)
         record_page(conn, later.id, cursor=None, followers_in_page=3)
         assert get_scan(conn, later.id).first_seen_followers == 1
@@ -82,7 +82,7 @@ def test_first_seen_followers_only_counts_followers_first_seen_in_this_scan(engi
 def test_first_seen_followers_is_recounted_after_a_restart(engine):
     with engine.begin() as conn:
         upsert_persons(conn, [FollowerRecord(1, "a"), FollowerRecord(2, "b")])
-        scan = create_scan(conn, 100, Backend.INSTALOADER, "default")
+        scan = create_scan(conn, 100, Backend.WEB, "default")
         upsert_follows(conn, 100, [1, 2], scan.id)
         record_page(conn, scan.id, cursor="12", followers_in_page=2)
         # Restarted from page 1: the same two followers come back.
@@ -93,7 +93,7 @@ def test_first_seen_followers_is_recounted_after_a_restart(engine):
 
 def test_record_page_can_clear_the_cursor_at_the_end_of_the_list(engine):
     with engine.begin() as conn:
-        scan = create_scan(conn, 100, Backend.INSTALOADER, "default")
+        scan = create_scan(conn, 100, Backend.WEB, "default")
         record_page(conn, scan.id, cursor="12", followers_in_page=12)
         record_page(conn, scan.id, cursor=None, followers_in_page=5)
         assert get_scan(conn, scan.id).cursor is None
@@ -101,7 +101,7 @@ def test_record_page_can_clear_the_cursor_at_the_end_of_the_list(engine):
 
 def test_finish_completes_a_scan_with_a_stop_reason(engine):
     with engine.begin() as conn:
-        scan = create_scan(conn, 100, Backend.INSTALOADER, "default")
+        scan = create_scan(conn, 100, Backend.WEB, "default")
         finish_scan(conn, scan.id, status="complete", stop_reason="early_stop")
         done = get_scan(conn, scan.id)
     assert (done.status, done.stop_reason) == ("complete", "early_stop")
@@ -110,7 +110,7 @@ def test_finish_completes_a_scan_with_a_stop_reason(engine):
 
 def test_finish_can_leave_a_scan_unfinished_and_resumable(engine):
     with engine.begin() as conn:
-        scan = create_scan(conn, 100, Backend.INSTALOADER, "default")
+        scan = create_scan(conn, 100, Backend.WEB, "default")
         record_page(conn, scan.id, cursor="12", followers_in_page=12)
         finish_scan(conn, scan.id, status="unfinished", stop_reason="page_cap")
         stopped = find_unfinished_scan(conn, 100)
@@ -119,7 +119,7 @@ def test_finish_can_leave_a_scan_unfinished_and_resumable(engine):
 
 def test_record_signal_stores_the_type_and_raw_message(engine):
     with engine.begin() as conn:
-        scan = create_scan(conn, 100, Backend.INSTALOADER, "default")
+        scan = create_scan(conn, 100, Backend.WEB, "default")
         record_signal(conn, scan.id, SignalKind.RATE_LIMIT, "Please wait a few minutes")
         finish_scan(conn, scan.id, status="unfinished", stop_reason="block_signal")
         stored = get_scan(conn, scan.id)
@@ -129,7 +129,7 @@ def test_record_signal_stores_the_type_and_raw_message(engine):
 
 def test_record_error_stores_the_raw_message_without_a_signal(engine):
     with engine.begin() as conn:
-        scan = create_scan(conn, 100, Backend.INSTALOADER, "default")
+        scan = create_scan(conn, 100, Backend.WEB, "default")
         record_error(conn, scan.id, "connection reset")
         stored = get_scan(conn, scan.id)
     assert stored.error_message == "connection reset"
@@ -140,11 +140,11 @@ def test_find_unfinished_and_latest_scan(engine):
     with engine.begin() as conn:
         assert find_unfinished_scan(conn, 100) is None
         assert latest_scan(conn, 100) is None
-        first = create_scan(conn, 100, Backend.INSTALOADER, "default")
+        first = create_scan(conn, 100, Backend.WEB, "default")
         finish_scan(conn, first.id, status="complete", stop_reason="end_of_list")
         assert find_unfinished_scan(conn, 100) is None
         assert latest_scan(conn, 100).id == first.id
-        second = create_scan(conn, 100, Backend.INSTALOADER, "default")
+        second = create_scan(conn, 100, Backend.WEB, "default")
         assert find_unfinished_scan(conn, 100).id == second.id
         assert latest_scan(conn, 100).id == second.id
         assert find_unfinished_scan(conn, 200) is None
@@ -157,9 +157,9 @@ def test_get_scan_of_an_unknown_id_is_none(engine):
 
 def test_second_unfinished_scan_for_one_target_is_rejected(engine):
     with engine.begin() as conn:
-        create_scan(conn, 100, Backend.INSTALOADER, "default")
+        create_scan(conn, 100, Backend.WEB, "default")
     with pytest.raises(IntegrityError, match="uq_scans_one_unfinished_per_target"):
         with engine.begin() as conn:
-            create_scan(conn, 100, Backend.INSTALOADER, "default")
+            create_scan(conn, 100, Backend.WEB, "default")
     with engine.begin() as conn:
-        create_scan(conn, 200, Backend.INSTALOADER, "default")
+        create_scan(conn, 200, Backend.WEB, "default")

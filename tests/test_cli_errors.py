@@ -30,7 +30,7 @@ CASES = [
     (ConfigError("bad config"), EXIT_USER_ERROR, "bad config"),
     (IgftError("plain error"), EXIT_USER_ERROR, "plain error"),
     (ProfileNotFound("nobody"), EXIT_USER_ERROR, "No Instagram profile named 'nobody' exists."),
-    (SessionMissing(Backend.INSTALOADER), EXIT_USER_ERROR, "session import"),
+    (SessionMissing(Backend.WEB), EXIT_USER_ERROR, "session import"),
     (CommandRefused("A cooldown is active until 2026-10-04 10:00."), EXIT_REFUSED, "cooldown is active"),
     (
         BlockSignal(SignalKind.RATE_LIMIT, "Please wait a few minutes", timedelta(minutes=5)),

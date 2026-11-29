@@ -23,7 +23,7 @@ A, B = 100, 200
 
 
 def new_scan(conn, target_id, *, complete=True) -> int:
-    scan_id = create_scan(conn, target_id, Backend.INSTALOADER, "default").id
+    scan_id = create_scan(conn, target_id, Backend.WEB, "default").id
     if complete:
         finish_scan(conn, scan_id, status="complete", stop_reason="end_of_list")
     return scan_id

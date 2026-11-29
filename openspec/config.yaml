@@ -7,7 +7,7 @@ context: |
   account, uses no paid services, and keeps results in a local PostgreSQL database that the user
   also edits directly in their own SQL client.
   Tech stack: Python 3.12, uv, Typer + Rich, SQLAlchemy 2.0 + psycopg 3, Alembic, PostgreSQL,
-  instaloader (behind a Fetcher protocol).
+  curl_cffi (a Firefox-impersonating HTTP client, behind a Fetcher protocol).
   Platform: Ubuntu first (Firefox installed as a snap), but keep everything OS-neutral:
   no hard-coded OS-specific paths.
   Domain rules that matter everywhere: the tool never asks for or uses a password and never logs

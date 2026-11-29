@@ -12,8 +12,9 @@ from sqlalchemy import Engine
 from igft.cli import fetcher as fetcher_factory
 from igft.cli.state import get_state
 from igft.config import Settings
+from igft.db import migrate
 from igft.db.engine import engine_from_settings
-from igft.domain import Fetcher
+from igft.domain import CommandRefused, Fetcher
 from igft.safety.gate import GuardedFetcher, SafetyGate
 from igft.safety.lock import instagram_lock
 
@@ -38,6 +39,10 @@ def instagram_command(ctx: typer.Context, command: str, fetcher: Fetcher | None 
     raw_fetcher = fetcher if fetcher is not None else fetcher_factory.create_fetcher(settings)
     engine = engine_from_settings(settings)
     try:
+        if not migrate.is_current(engine):
+            raise CommandRefused(
+                "The database schema is out of date, so no Instagram request was made. Run `igft db upgrade` first."
+            )
         with instagram_lock(engine):
             gate = SafetyGate(engine, settings.cooldown)
             gate.guard_command(command)

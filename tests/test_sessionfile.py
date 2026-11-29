@@ -14,7 +14,7 @@ class SimulatedCrash(BaseException):
 
 @posix_only
 def test_new_directory_is_0700_and_file_is_0600(tmp_path):
-    path = tmp_path / "igft" / "sessions" / "instaloader.session"
+    path = tmp_path / "igft" / "sessions" / "instagram.session"
 
     sessionfile.write_atomic(path, b"secret")
 

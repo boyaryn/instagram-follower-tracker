@@ -39,9 +39,10 @@ def default_sessions_dir() -> Path:
 @dataclass(frozen=True)
 class Settings:
     database_url: str | None
-    instaloader_session_path: Path
+    session_path: Path
     firefox_profile: Path | None
-    instaloader_user_agent: str | None
+    user_agent: str | None
+    accept_language: str
     delay_min_seconds: float
     delay_max_seconds: float
     page_cap: int
@@ -57,9 +58,10 @@ def default_values() -> dict[str, Any]:
     sessions = default_sessions_dir()
     return {
         "database_url": None,
-        "instaloader_session_path": sessions / "instaloader.session",
+        "session_path": sessions / "instagram.session",
         "firefox_profile": None,
-        "instaloader_user_agent": None,
+        "user_agent": None,
+        "accept_language": "en-US,en;q=0.9",
         "delay_min_seconds": 15.0,
         "delay_max_seconds": 45.0,
         "page_cap": 300,
@@ -84,6 +86,13 @@ def _to_int(value: Any) -> int:
     return int(value)
 
 
+def _to_str(value: Any) -> str:
+    text = str(value).strip()
+    if not text:
+        raise ValueError("must not be empty")
+    return text
+
+
 def _to_optional_str(value: Any) -> str | None:
     text = str(value).strip()
     return text or None
@@ -95,9 +104,10 @@ def _to_optional_path(value: Any) -> Path | None:
 
 _CONVERTERS: dict[str, Callable[[Any], Any]] = {
     "database_url": _to_optional_str,
-    "instaloader_session_path": _to_path,
+    "session_path": _to_path,
     "firefox_profile": _to_optional_path,
-    "instaloader_user_agent": _to_optional_str,
+    "user_agent": _to_optional_str,
+    "accept_language": _to_str,
     "delay_min_seconds": _to_float,
     "delay_max_seconds": _to_float,
     "page_cap": _to_int,

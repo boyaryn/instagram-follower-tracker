@@ -34,7 +34,7 @@ class FakeFetcher:
         *,
         profiles: Iterable[ProfileInfo] = (),
         account: str = "research_account",
-        backend: Backend = Backend.INSTALOADER,
+        backend: Backend = Backend.WEB,
     ) -> None:
         self.backend = backend
         self.pages = [tuple(p) for p in pages]
@@ -89,3 +89,66 @@ class FakeFetcher:
     def check_session(self) -> str:
         self._record("check_session")
         return self.account
+
+
+class FakeHttpResponse:
+    """A canned HTTP response with the attributes the web adapter reads."""
+
+    def __init__(self, status=200, body="", content_type="application/json; charset=utf-8", headers=None,
+                 set_cookies=None):
+        from curl_cffi.requests.headers import Headers
+
+        self.status_code = status
+        self.reason = {200: "OK", 302: "Found", 400: "Bad Request", 404: "Not Found", 429: "Too Many Requests"}.get(
+            status, ""
+        )
+        self.headers = Headers({"Content-Type": content_type, **(headers or {})})
+        self.text = body
+        self.set_cookies = dict(set_cookies or {})
+
+    def json(self):
+        import json
+
+        return json.loads(self.text)
+
+
+class FakeHttpSession:
+    """Stands in for curl_cffi's `Session`: serves queued responses per URL pattern and records every call.
+
+    `add(pattern, response)` queues a `FakeHttpResponse` or an exception for URLs matching the regex `pattern`;
+    each response is used once. A call with nothing queued fails the test. Each recorded call keeps the URL,
+    params, headers (in order), the cookies the jar would send and the keyword arguments.
+    """
+
+    def __init__(self):
+        from curl_cffi.requests.cookies import Cookies
+
+        self.cookies = Cookies()
+        self.calls = []
+        self._queued = []
+
+    def add(self, pattern, response):
+        import re
+
+        self._queued.append((re.compile(pattern), response))
+        return response
+
+    def get(self, url, **kwargs):
+        self.calls.append(
+            {
+                "url": url,
+                "params": dict(kwargs.get("params") or {}),
+                "headers": list((kwargs.get("headers") or {}).items()),
+                "cookies": {c.name: c.value for c in self.cookies.jar},
+                "kwargs": kwargs,
+            }
+        )
+        for i, (pattern, response) in enumerate(self._queued):
+            if pattern.fullmatch(url):
+                del self._queued[i]
+                if isinstance(response, BaseException):
+                    raise response
+                for name, value in response.set_cookies.items():
+                    self.cookies.set(name, value, domain=".instagram.com", path="/")
+                return response
+        raise AssertionError(f"unexpected request to {url}")

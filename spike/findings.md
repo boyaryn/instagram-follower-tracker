@@ -10,9 +10,10 @@ Do not deliberately provoke rate limits, action blocks or challenges.
 
 ```bash
 uv sync
-# instaloader: Firefox (snap) logged in to Instagram with the research account.
+# instaloader (no longer a project dependency, since impersonate-firefox-requests; run it with `uv run --with instaloader==4.15.3`):
+# Firefox (snap) logged in to Instagram with the research account.
 # Copy the user agent from that Firefox (about:support, "User Agent").
-uv run python spike/instaloader_spike.py --target <small_public_profile> --user-agent "<Firefox UA>"
+uv run --with instaloader==4.15.3 python spike/instaloader_spike.py --target <small_public_profile> --user-agent "<Firefox UA>"
 
 # instagrapi (no longer a project dependency, design.md D5; run it with `uv run --with instagrapi==3.0.18`): asks for username, password and any 2FA/verification code once.
 # Optionally match the device to your real phone, locale and time (applied only on a new login), e.g.
@@ -20,7 +21,7 @@ uv run python spike/instaloader_spike.py --target <small_public_profile> --user-
 uv run --with instagrapi==3.0.18 python spike/instagrapi_spike.py --target <small_public_profile>
 
 # Optional, a day or more later: test whether an old cursor has expired.
-uv run python spike/instaloader_spike.py --target <same> --user-agent "<UA>" --old-cursor-file spike/output/instaloader-cursor.txt
+uv run --with instaloader==4.15.3 python spike/instaloader_spike.py --target <same> --user-agent "<UA>" --old-cursor-file spike/output/instaloader-cursor.txt
 uv run --with instagrapi==3.0.18 python spike/instagrapi_spike.py --target <same> --old-cursor-file spike/output/instagrapi-cursor.txt
 ```
 
@@ -116,6 +117,61 @@ target's profile and then its followers popup (no scrolling).
 Consequence: both instaloader helpers the tracker needs (profile lookup and follower list) send requests the
 current web app does not make. The spike now sends the web app's two requests through instaloader's cookie
 session instead; the user id only has to be read once per target and can be stored.
+
+## Observed in Firefox 158.0.1 (HAR, 2026-11-29)
+
+Recorded with `spike/har_headers.py` from a HAR of the Ubuntu Firefox (`X11; Ubuntu; Linux x86_64; rv:158.0`), logged
+in as the research account: home page, a profile, its followers popup scrolled two pages. Written after the research
+account was action-blocked (`feedback_required`, `spam: true`) while Firefox still opened follower lists, which
+pointed at igft's client rather than the account.
+
+- **HTTP version:** HTTP/3 in Firefox (after the first response advertised it). igft sends HTTP/2; `Host`,
+  `Connection` and `Alt-Used` belong to HTTP/1.1 and HTTP/3 and are not sent.
+- **Page loads** (`GET /`, `GET /<username>`, no trailing slash in Firefox), header order: `User-Agent`, `Accept`
+  (`text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8`), `Accept-Language` (`en-US,en;q=0.9`),
+  `Accept-Encoding` (`gzip, deflate, br, zstd`), `Cookie`, `Upgrade-Insecure-Requests: 1`, `Sec-Fetch-Dest: document`,
+  `Sec-Fetch-Mode: navigate`, `Sec-Fetch-Site: none`, `Sec-Fetch-User: ?1`, `Priority: u=0, i`, `TE: trailers`
+  (the HAR lacks `TE` on the first home-page load; see "`TE: trailers`" below).
+- **Followers requests**, header order: `User-Agent`, `Accept: */*`, `Accept-Language`, `Accept-Encoding`,
+  `X-CSRFToken`, `X-IG-App-ID: 936619743392459`, `X-ASBD-ID: 359341`, `X-IG-WWW-Claim` (an `hmac.` value, 53
+  characters), `X-Web-Session-ID` (20 characters), `X-IG-Max-Touch-Points: 0`, `X-Requested-With: XMLHttpRequest`,
+  `Referer: https://www.instagram.com/<username>` (the profile, **not** `/followers/` as the first design had it),
+  `Cookie`, `Sec-Fetch-Dest: empty`, `Sec-Fetch-Mode: cors`, `Sec-Fetch-Site: same-origin`, `TE: trailers` (the HAR
+  lacks `TE` on the third request; see below). Query unchanged: `count=12`, then `max_id=12`, `max_id=24`, `search_surface=follow_list_page`.
+  Each response set the `rur` cookie.
+- **`TE: trailers`** (`spike/har_te_probe.py`, `spike/te_wire_check.js`, 2026-11-29): the HAR shows `TE` on 74 of 83
+  Instagram requests and not on 9, and nothing separates the 9 (both GETs and POSTs, documents and fetches, one
+  with no HTTP version recorded, and two POSTs to the same endpoint in the same 0.1 s, one with and one without).
+  What Firefox put on the wire, asked of an echo server (`tls.peet.ws`, same-origin `fetch()` like the web app's,
+  HTTP/2): `te: trailers` on 48 of 48, 30 one after another and 18 in parallel. So the gaps are in the HAR's
+  recording, not in what Firefox sends, and `TE: trailers` on every request is the exact copy. The echo server is
+  not Instagram, so this shows what Firefox's network layer does, not what it does for Instagram's server.
+- **Who is logged in:** the home page's HTML names the account (the only page-load candidate). The rest are
+  `POST /api/graphql` calls that carry page tokens (`fb_dtsg`, `lsd`, `jazoest`, `__dyn`, ...) and a `doc_id`, which
+  are not safe to copy. The legacy `GET /graphql/query?query_hash=d6f4427f...` that `session check` used until now
+  never appears in the web app's traffic.
+- **Where the home page names the account** (`spike/har_viewer_probe.py`, 2026-11-29, 901,348 characters of HTML):
+  `"xdt_viewer":{"user":{"username":"<name>","id":"<id>","profile_pic_url":...}}`, the username before the id, and the
+  name appears once more in another user object. igft's rule (the one `username` value next to the `ds_user_id`
+  cookie's id, either order) finds it: YES, and it is the logged-in account.
+- **How the header values were chosen:** `X-ASBD-ID` is taken as seen and may change with web app releases;
+  `X-Web-Session-ID` is made up per run in the same shape (igft does not know how the web app derives it);
+  `X-IG-WWW-Claim` starts at `0` (what the web app sends before it has one) and is replaced by any
+  `x-ig-set-www-claim` response header.
+- **What igft's connection looks like** (curl_cffi 0.17, `firefox155` profile, compared with Firefox 158.0.1 at
+  `tls.browserleaks.com/json` on 2026-11-29): HTTP/2, JA4 `t13d1517h2_8daaf6152771_3cbfd9057e0d`, Akamai
+  `1:65536;2:0;4:131072;5:16384|12517377|0|m,p,a,s`, one `Cookie` header (`split_cookies: False`; curl_cffi splits
+  them by default), headers in the order given. The profile alone differed from Firefox 158 in the JA3: it offered
+  two extra TLS groups (256 and 257, ffdhe2048 and ffdhe3072). Setting the groups to `X25519MLKEM768:X25519:P-256:
+  P-384:P-521` (`SUPPORTED_GROUPS`) made `ja4`, `ja4_r`, `ja4_o`, `ja4_ro`, `ja3_hash`, `ja3n_hash` and
+  `akamai_text` all equal to Firefox's, through igft's own session. Compared again on `tls.peet.ws` (user's Firefox JSON
+  vs `spike/fingerprint_check.py`, 2026-11-29): same ciphers, same 15 shared TLS extensions with the same contents,
+  same HTTP/2 SETTINGS, WINDOW_UPDATE and stream priority. The one difference: Firefox's handshake carried
+  `pre_shared_key` (it resumed an earlier TLS session with that server) and igft's carried `session_ticket`
+  (a fresh connection has nothing to resume), which also changes the last hash of the JA4 on that server. The first
+  visit at browserleaks gave identical JA4s. The request headers on peet could not be compared with the followers
+  request, because Firefox's frame there is a typed-in navigation; igft's order is the HAR's, and the wire output
+  shows it sent in that order with one `cookie` header.
 
 ## Measured blocks
 

@@ -148,13 +148,13 @@ def test_list_shows_two_targets_with_their_latest_scan_and_builds_no_fetcher(cli
             conn.execute(
                 text(
                     "INSERT INTO scans (target_id, backend, mode, is_baseline, status, stop_reason) "
-                    "VALUES (1001, 'instaloader', 'default', true, 'complete', 'end_of_list')"
+                    "VALUES (1001, 'web', 'default', true, 'complete', 'end_of_list')"
                 )
             )
             conn.execute(
                 text(
                     "INSERT INTO scans (target_id, backend, mode, is_baseline, status) "
-                    "VALUES (2002, 'instaloader', 'default', true, 'unfinished')"
+                    "VALUES (2002, 'web', 'default', true, 'unfinished')"
                 )
             )
         env = {**cli_env, "IGFT_DATABASE_URL": schema.url, "COLUMNS": "200"}
@@ -200,3 +200,23 @@ def test_no_command_removes_a_target_or_its_followers():
     assert ("target", "add") in paths and ("target", "list") in paths
     offenders = [p for p in paths if verbs & {part.lower() for part in p}]
     assert offenders == []
+
+
+@pytest.mark.db
+@pytest.mark.parametrize(
+    "args", [("target", "add", "alice"), ("session", "check"), ("scan", "alice"), ("resume", "alice")]
+)
+def test_an_out_of_date_schema_refuses_every_instagram_command_before_any_request(cli_env, use_fetcher, args):
+    from dbutil import empty_schema
+    from igft.db import migrate
+
+    fetcher = use_fetcher(FakeFetcher())
+    with empty_schema() as schema:
+        migrate.upgrade(schema.engine, "0001")
+        env = {**cli_env, "IGFT_DATABASE_URL": schema.url}
+
+        result = CliRunner().invoke(app, list(args), env=env)
+
+        assert result.exit_code == 3, result.output
+        assert "igft db upgrade" in result.output
+        assert fetcher.total_calls == 0

@@ -1,6 +1,6 @@
 """The saved session file (design D6): owner-only permissions and atomic writes.
 
-This module only moves bytes. It never imports instaloader, so commands that make no Instagram
+This module only moves bytes. It never imports the HTTP client, so commands that make no Instagram
 request can use it.
 """
 

@@ -35,19 +35,19 @@ def test_defaults(ubuntu_home):
     assert s.page_cap == 300
     assert s.early_stop_pages == 2
     assert s.cooldown == timedelta(hours=24)
-    assert s.database_url is None and s.firefox_profile is None and s.instaloader_user_agent is None
+    assert s.database_url is None and s.firefox_profile is None and s.user_agent is None
 
 
 def test_ubuntu_session_paths(ubuntu_home):
     s = load_settings(env={})
     sessions = ubuntu_home / ".local/share/igft/sessions"
-    assert s.instaloader_session_path == sessions / "instaloader.session"
+    assert s.session_path == sessions / "instagram.session"
 
 
 def test_session_paths_respect_xdg_data_home(ubuntu_home, monkeypatch, tmp_path):
     monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "xdg-data"))
     s = load_settings(env={})
-    assert s.instaloader_session_path == tmp_path / "xdg-data/igft/sessions/instaloader.session"
+    assert s.session_path == tmp_path / "xdg-data/igft/sessions/instagram.session"
 
 
 def test_ubuntu_default_config_path_respects_xdg_config_home(ubuntu_home, monkeypatch, tmp_path):
@@ -117,8 +117,8 @@ def test_unrelated_igft_env_variables_are_ignored(ubuntu_home):
 
 
 def test_paths_in_file_expand_home(ubuntu_home, tmp_path):
-    path = write(tmp_path / "c.toml", 'instaloader_session_path = "~/s/il.session"\n')
-    assert load_settings(path, env={}).instaloader_session_path == ubuntu_home / "s/il.session"
+    path = write(tmp_path / "c.toml", 'session_path = "~/s/il.session"\n')
+    assert load_settings(path, env={}).session_path == ubuntu_home / "s/il.session"
 
 
 def test_unknown_key_in_file_is_rejected(ubuntu_home, tmp_path):
@@ -158,3 +158,21 @@ def test_wrong_type_in_file_is_reported(ubuntu_home, tmp_path):
     with pytest.raises(ConfigError) as info:
         load_settings(path, env={})
     assert "page_cap" in info.value.message and "early_stop_pages" in info.value.message
+
+
+@pytest.mark.parametrize("old_name", ["instaloader_session_path", "instaloader_user_agent"])
+def test_a_setting_under_an_earlier_name_is_rejected_and_the_valid_names_are_listed(ubuntu_home, tmp_path, old_name):
+    path = write(tmp_path / "c.toml", f'{old_name} = "x"\n')
+
+    with pytest.raises(ConfigError) as caught:
+        load_settings(path, env={})
+
+    assert old_name in caught.value.message
+    assert "session_path" in caught.value.message and "user_agent" in caught.value.message
+
+
+def test_the_environment_variable_names_follow_the_setting_names(ubuntu_home, tmp_path):
+    settings = load_settings(None, env={"IGFT_SESSION_PATH": "~/s.session", "IGFT_USER_AGENT": "UA/1"})
+
+    assert settings.session_path == ubuntu_home / "s.session"
+    assert settings.user_agent == "UA/1"
