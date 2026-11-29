@@ -94,7 +94,7 @@ class SafetyGate:
 def guidance_for(kind: SignalKind, ends_at, *, withheld_list: bool = False) -> str:
     if kind is SignalKind.SESSION_REJECTED:
         return (
-            f"The saved session was rejected. {restore_session_hint(Backend.INSTALOADER)} "
+            f"The saved session was rejected. {restore_session_hint(Backend.WEB)} "
             "No cooldown was set: once the session is restored you can run `igft resume` straight away."
         )
     until = format_local(ends_at)

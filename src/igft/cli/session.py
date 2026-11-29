@@ -44,8 +44,8 @@ def import_session(ctx: typer.Context) -> None:
     imported = fetcher_factory.create_fetcher_from_cookies(settings, cookies)
     with instagram_command(ctx, "session import", imported) as run:
         username = _verified_username(run)
-    sessionfile.write_atomic(settings.instaloader_session_path, imported.session_bytes())
-    typer.echo(f"Imported the Instagram session of @{username} from Firefox and saved it to {settings.instaloader_session_path}.")
+    sessionfile.write_atomic(settings.session_path, imported.session_bytes())
+    typer.echo(f"Imported the Instagram session of @{username} from Firefox and saved it to {settings.session_path}.")
 
 
 @session_app.command("check")

@@ -9,7 +9,7 @@ from typing import Protocol, runtime_checkable
 
 
 class Backend(StrEnum):
-    INSTALOADER = "instaloader"
+    WEB = "web"
 
 
 class SignalKind(StrEnum):

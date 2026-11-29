@@ -44,7 +44,7 @@ def env(cli_env, schema):
 
 def scan(schema, target_id, *pks, complete=True):
     with schema.engine.begin() as conn:
-        scan_id = create_scan(conn, target_id, Backend.INSTALOADER, "default").id
+        scan_id = create_scan(conn, target_id, Backend.WEB, "default").id
         upsert_persons(conn, [FollowerRecord(pk, f"user{pk}", f"User {pk}") for pk in pks])
         upsert_follows(conn, target_id, list(pks), scan_id)
         if complete:

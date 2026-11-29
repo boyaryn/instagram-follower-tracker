@@ -2,8 +2,10 @@
 
 Run on the Ubuntu host, where Firefox is logged in to Instagram with the research account:
 
-    uv run python spike/end_of_list_probe.py --target <small_target_the_account_can_see> \
+    uv run --with instaloader==4.15.3 python spike/end_of_list_probe.py --target <small_target_the_account_can_see> \
         --user-agent "<paste navigator.userAgent from that Firefox>"
+
+instaloader and requests are no longer igft dependencies, hence the `--with` above.
 
 Pick a target with roughly 15-60 followers (2-5 pages of 12) that the research account follows or that is public.
 It makes 1 profile request plus one request per follower page, 15-45 s apart, with no retries and no redirects

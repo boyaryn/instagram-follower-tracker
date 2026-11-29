@@ -29,7 +29,7 @@ SCRIPT = textwrap.dedent(
             pass
     loaded = sorted(
         name for name in sys.modules
-        if name in ("instaloader", "igft.fetchers") or name.startswith(("instaloader.", "igft.fetchers."))
+        if name in ("curl_cffi", "igft.fetchers") or name.startswith(("curl_cffi.", "igft.fetchers."))
     )
     print(json.dumps(loaded))
     """
@@ -60,3 +60,20 @@ def test_list_still_works_while_a_cooldown_is_active(cli_env):
         result = CliRunner().invoke(app, ["list", "alice"], env=env)
 
     assert result.exit_code == 0, result.output
+
+
+@pytest.mark.parametrize("args", [("list", "alice"), ("first-seen", "alice"), ("target", "list")])
+def test_offline_commands_still_work_on_an_out_of_date_schema(cli_env, args):
+    from dbutil import empty_schema
+    from igft.db import migrate
+
+    with empty_schema() as schema:
+        migrate.upgrade(schema.engine, "0001")
+        with schema.engine.begin() as conn:
+            add_target(conn, 100, "alice")
+        env = {**cli_env, "IGFT_DATABASE_URL": schema.url}
+
+        result = CliRunner().invoke(app, list(args), env=env)
+
+    assert result.exit_code == 0, result.output
+    assert "igft db upgrade" not in result.output

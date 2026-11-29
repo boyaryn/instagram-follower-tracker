@@ -90,7 +90,7 @@ def test_targets_repository_has_no_delete_operation():
 def test_new_cooldown_is_active_until_its_end(db_engine):
     with db_engine.begin() as conn:
         scan_target = add_target(conn, 100, "target")
-        scan = create_scan(conn, scan_target.id, Backend.INSTALOADER, "default")
+        scan = create_scan(conn, scan_target.id, Backend.WEB, "default")
         added = add_cooldown(
             conn,
             kind=SignalKind.RATE_LIMIT,
@@ -152,24 +152,24 @@ def test_cooldown_kind_must_be_a_known_signal(db_engine):
 
 def test_no_successful_check_yet(db_engine):
     with db_engine.begin() as conn:
-        add_session_check(conn, backend=Backend.INSTALOADER, succeeded=False, message="login_required")
+        add_session_check(conn, backend=Backend.WEB, succeeded=False, message="login_required")
     with db_engine.connect() as conn:
         assert latest_successful_check(conn) is None
 
 
 def test_latest_successful_check_skips_failures_and_takes_the_newest(db_engine):
     with db_engine.begin() as conn:
-        add_session_check(conn, backend=Backend.INSTALOADER, succeeded=True, account_username="older")
+        add_session_check(conn, backend=Backend.WEB, succeeded=True, account_username="older")
     with db_engine.begin() as conn:
-        newer = add_session_check(conn, backend=Backend.INSTALOADER, succeeded=True, account_username="newer")
+        newer = add_session_check(conn, backend=Backend.WEB, succeeded=True, account_username="newer")
     with db_engine.begin() as conn:
-        add_session_check(conn, backend=Backend.INSTALOADER, succeeded=False, message="rejected")
+        add_session_check(conn, backend=Backend.WEB, succeeded=False, message="rejected")
     with db_engine.connect() as conn:
         assert latest_successful_check(conn) == newer
-    assert (newer.succeeded, newer.account_username, newer.backend) == (True, "newer", "instaloader")
+    assert (newer.succeeded, newer.account_username, newer.backend) == (True, "newer", "web")
 
 
 def test_failed_check_keeps_its_message(db_engine):
     with db_engine.begin() as conn:
-        failed = add_session_check(conn, backend=Backend.INSTALOADER, succeeded=False, message="login_required")
+        failed = add_session_check(conn, backend=Backend.WEB, succeeded=False, message="login_required")
     assert (failed.succeeded, failed.account_username, failed.message) == (False, None, "login_required")

@@ -7,17 +7,21 @@
 # PostgreSQL connection URL (SQLAlchemy format, psycopg 3 driver).
 database_url = "postgresql+psycopg://igft@localhost/igft"
 
-# Where the saved session is stored. Default: <user data dir>/igft/sessions/instaloader.session
-# (on Ubuntu ~/.local/share/igft/sessions/instaloader.session).
-# instaloader_session_path = "~/.local/share/igft/sessions/instaloader.session"
+# Where the saved session is stored. Default: <user data dir>/igft/sessions/instagram.session
+# (on Ubuntu ~/.local/share/igft/sessions/instagram.session).
+# session_path = "~/.local/share/igft/sessions/instagram.session"
 
 # Firefox profile directory holding the research account's Instagram session. Leave unset to
 # discover it (snap, Flatpak and classic locations are searched on Linux).
 # firefox_profile = "~/snap/firefox/common/.mozilla/firefox/abcd1234.default"
 
-# User agent instaloader presents with the imported Firefox cookies. Paste your Firefox's exact
-# user agent (about:support, "User Agent"). Unset: a desktop Firefox user agent for this OS.
-# instaloader_user_agent = "Mozilla/5.0 (X11; Ubuntu; Linux x86_64; rv:...) Gecko/20100101 Firefox/..."
+# User agent igft presents with the imported Firefox cookies. Paste your Firefox's exact user agent
+# (about:support, "User Agent"). Unset: a desktop Firefox user agent for this OS.
+# user_agent = "Mozilla/5.0 (X11; Ubuntu; Linux x86_64; rv:...) Gecko/20100101 Firefox/..."
+
+# Accept-Language header igft sends. Set it to your Firefox's (Settings > Language, or the Network
+# panel's request headers) so the requests match what your browser sends.
+# accept_language = "en-US,en;q=0.9"
 
 # Random delay between follower-page requests, in seconds.
 delay_min_seconds = 15

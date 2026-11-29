@@ -111,10 +111,10 @@ def read_instagram_cookies(profile: Path) -> dict[str, str]:
             connection.close()
     cookies = {name: value for name, value in rows if value}
     if "sessionid" not in cookies:
-        raise SessionMissing(Backend.INSTALOADER, "Firefox has no logged-in Instagram session.")
+        raise SessionMissing(Backend.WEB, "Firefox has no logged-in Instagram session.")
     if "csrftoken" not in cookies:
         raise SessionMissing(
-            Backend.INSTALOADER,
+            Backend.WEB,
             "Firefox has an Instagram session but no csrftoken cookie; open instagram.com in Firefox once.",
         )
     return cookies

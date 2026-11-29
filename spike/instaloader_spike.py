@@ -2,8 +2,10 @@
 
 Run on the Ubuntu host, where Firefox is logged in to Instagram with the research account:
 
-    uv run python spike/instaloader_spike.py --target <small_public_profile> \
+    uv run --with instaloader==4.15.3 python spike/instaloader_spike.py --target <small_public_profile> \
         --user-agent "<paste navigator.userAgent from that Firefox>"
+
+instaloader and requests are no longer igft dependencies, hence the `--with` above.
 
 It makes at most 5 requests, 15-45 s apart, and stops at the first error without retrying:
 session check, profile page, follower page 1, follower page 2, and page 2 again with a garbled

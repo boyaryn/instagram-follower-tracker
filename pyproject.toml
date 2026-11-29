@@ -6,7 +6,7 @@ readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
     "alembic>=1.20.0",
-    "instaloader>=4.15.3",
+    "curl-cffi>=0.17.0,<0.18",
     "platformdirs>=4.12.2",
     "psycopg[binary]>=3",
     "rich>=15.0.0",
@@ -34,5 +34,4 @@ markers = [
 [dependency-groups]
 dev = [
     "pytest>=9.1.1",
-    "responses>=0.26.3",
 ]

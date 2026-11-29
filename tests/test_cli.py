@@ -75,7 +75,7 @@ def test_db_upgrade_creates_the_schema_and_a_second_run_changes_nothing(cli_env)
         env = {**cli_env, "IGFT_DATABASE_URL": schema.url}
         first = runner.invoke(app, ["db", "upgrade"], env=env)
         assert first.exit_code == 0, first.output
-        assert "revision 0001" in first.output
+        assert "revision 0002" in first.output
         assert set(tables.metadata.tables) <= set(inspect(schema.engine).get_table_names())
 
         second = runner.invoke(app, ["db", "upgrade"], env=env)

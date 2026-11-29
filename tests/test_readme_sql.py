@@ -43,7 +43,7 @@ def test_documented_sql_runs_against_a_migrated_database(db_engine):
         conn.execute(text("INSERT INTO persons (id, username) VALUES (1, 'alice'), (2, 'bob')"))
         conn.execute(text("INSERT INTO targets (id, username) VALUES (100, 'target')"))
         scan_id = conn.execute(
-            text("INSERT INTO scans (target_id, backend, mode, is_baseline) VALUES (100, 'instaloader', 'default', true) RETURNING id")
+            text("INSERT INTO scans (target_id, backend, mode, is_baseline) VALUES (100, 'web', 'default', true) RETURNING id")
         ).scalar_one()
         conn.execute(
             text("INSERT INTO follows (target_id, person_id, first_seen_scan_id, last_seen_scan_id) VALUES (100, 1, :s, :s), (100, 2, :s, :s)"),

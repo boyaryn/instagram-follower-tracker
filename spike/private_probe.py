@@ -2,8 +2,10 @@
 
 Run on the Ubuntu host, where Firefox is logged in to Instagram with the research account:
 
-    uv run python spike/private_probe.py --target <private_profile_not_followed> \
+    uv run --with instaloader==4.15.3 python spike/private_probe.py --target <private_profile_not_followed> \
         --user-agent "<paste navigator.userAgent from that Firefox>"
+
+instaloader and requests are no longer igft dependencies, hence the `--with` above.
 
 It makes exactly 2 requests, 15-45 s apart, with no retries and no redirects followed: the profile
 page (for the numeric id) and follower page 1. It prints a summary only (status, content type,
